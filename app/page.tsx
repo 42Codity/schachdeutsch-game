@@ -17,24 +17,24 @@ const pieceNames: Record<string,string> = { p:'Bauer', n:'Springer', b:'Läufer'
 const values: Record<string,number> = { p:1, n:3, b:3, r:5, q:9, k:100 };
 const quizzes: Record<Level,Quiz[]> = {
   A1: [
-    { question:'Was bedeutet „der Springer“?', answers:['The knight','The bishop','The pawn'], correct:0, note:'Der Springer bewegt sich in einer L-Form.' },
-    { question:'Wie heißt „to move“ auf Deutsch?', answers:['schlagen','ziehen','verlieren'], correct:1, note:'Eine Figur ziehen = to move a piece.' },
-    { question:'Welche Figur ist „die Dame“?', answers:['♔','♕','♖'], correct:1, note:'Die Dame ist die stärkste Figur.' },
+    { question:'Was bedeutet „Guten Morgen“?', answers:['Good morning','Good evening','Goodbye'], correct:0, note:'„Guten Morgen“ sagt man am Anfang des Tages.' },
+    { question:'Ergänze: Ich ___ aus Wien.', answers:['komme','kommt','kommen'], correct:0, note:'Mit „ich“ heißt es: ich komme.' },
+    { question:'Welcher Artikel passt? ___ Haus', answers:['der','die','das'], correct:2, note:'Es heißt „das Haus“.' },
   ],
   A2: [
-    { question:'Ergänze: Du ___ den Bauern schlagen.', answers:['kannst','können','kann'], correct:0, note:'Mit „du“ heißt es: du kannst.' },
-    { question:'Was bedeutet „Danach ziehe ich den Turm“?', answers:['Before that I move','Then I move','Never move'], correct:1, note:'„Danach“ verbindet Handlungen in einer Reihenfolge.' },
-    { question:'Wohin stellst du die Figur?', answers:['Auf das Feld','Auf dem Feld','Mit das Feld'], correct:0, note:'Richtung: auf + Akkusativ.' },
+    { question:'Ergänze: Am Wochenende ___ ich länger schlafen.', answers:['kann','können','kannst'], correct:0, note:'Modalverb mit „ich“: ich kann.' },
+    { question:'Was bedeutet „Danach gehe ich einkaufen“?', answers:['Then I go shopping','Before I cook','I stay home'], correct:0, note:'„Danach“ verbindet Handlungen in einer Reihenfolge.' },
+    { question:'Wohin gehst du?', answers:['In die Stadt','In der Stadt','Mit die Stadt'], correct:0, note:'Richtung: in + Akkusativ.' },
   ],
   B1: [
-    { question:'Ergänze: Ich rochiere, weil mein König sicherer ___.', answers:['ist','sein','sind'], correct:0, note:'Im weil-Satz steht das Verb am Ende.' },
-    { question:'Obwohl der Bauer bedroht ist, ___ er vor.', answers:['rückt','vor rückt','rücken'], correct:0, note:'Im Hauptsatz steht das konjugierte Verb an Position zwei.' },
-    { question:'Wenn die Linie frei ist, ___ ich den Turm.', answers:['ziehe','ich ziehe','gezogen'], correct:0, note:'Nach dem Nebensatz folgt direkt das Verb.' },
+    { question:'Ergänze: Ich bleibe zu Hause, weil es draußen ___.', answers:['regnet','regnen','regnete ist'], correct:0, note:'Im weil-Satz steht das Verb am Ende.' },
+    { question:'Obwohl er müde ist, ___ er zur Arbeit.', answers:['geht','er geht','gehen'], correct:0, note:'Nach dem Nebensatz folgt direkt das Verb.' },
+    { question:'Wenn ich Zeit habe, ___ ich meine Freunde.', answers:['besuche','ich besuche','besucht'], correct:0, note:'Im Hauptsatz steht das Verb an Position eins.' },
   ],
   B2: [
-    { question:'Welcher Satz gibt einen höflichen Rat?', answers:['Du musst ziehen.','Ich würde den Läufer entwickeln.','Zieh endlich!'], correct:1, note:'Konjunktiv II macht Ratschläge höflicher.' },
-    { question:'Wähle das korrekte Passiv.', answers:['Der Bauer wird geschlagen.','Der Bauer schlägt worden.','Der Bauer wird schlagen.'], correct:0, note:'Passiv: werden + Partizip II.' },
-    { question:'Der Turm, ___ Linie offen ist, greift an.', answers:['dessen','dem','den'], correct:0, note:'„Dessen“ ist ein Relativpronomen im Genitiv.' },
+    { question:'Welcher Satz gibt einen höflichen Rat?', answers:['Du musst kündigen.','Ich würde mit ihr darüber sprechen.','Mach das sofort!'], correct:1, note:'Konjunktiv II macht Ratschläge höflicher.' },
+    { question:'Wähle das korrekte Passiv.', answers:['Der Antrag wird bearbeitet.','Der Antrag bearbeitet sein.','Der Antrag wird bearbeiten.'], correct:0, note:'Passiv: werden + Partizip II.' },
+    { question:'Die Kollegin, ___ Vorschlag angenommen wurde, freut sich.', answers:['deren','der','die'], correct:0, note:'„Deren“ ist ein Relativpronomen im Genitiv.' },
   ],
 };
 
@@ -95,8 +95,9 @@ export default function Home() {
       setPosition(game.fen());
       setSelected(null); setLegalTargets([]); setPendingMove(move);
       const bank = quizzes[level];
-      setQuiz(bank[(history.length / 2) % bank.length | 0]);
-      announce(`${pieceNames[move.piece]} nach ${move.to}.`);
+      const nextQuiz = bank[(history.length / 2) % bank.length | 0];
+      setQuiz(nextQuiz);
+      announce(nextQuiz.question);
     } catch {
       setSelected(null); setLegalTargets([]);
     }
@@ -127,7 +128,7 @@ export default function Home() {
       const ranked = moves.map(move => ({ move, score:(move.captured?values[move.captured]*10:0)+(move.san.includes('+')?4:0)+Math.random()*noise })).sort((a,b)=>b.score-a.score);
       const reply = game.move(ranked[0].move);
       setLastMove({from:reply.from,to:reply.to}); setPosition(game.fen()); setThinking(false);
-      announce(`${pieceNames[reply.piece]} nach ${reply.to}.`);
+      announce('Du bist wieder dran.');
     }, 650);
   }
 
@@ -151,7 +152,7 @@ export default function Home() {
       <aside className="match-panel left-panel">
         <p className="eyebrow">LIVE-PARTIE · {level}</p>
         <h1>Spielend<br/><em>Deutsch</em> lernen.</h1>
-        <p className="intro">Jeder legale Zug startet eine kurze Sprach-Challenge. Baue deine Serie auf und besiege den Deutsch-Champion.</p>
+        <p className="intro">Jeder Zug öffnet eine kurze Übung zu Alltagssprache, Wortschatz und Grammatik. Schach ist nur der spielerische Rhythmus.</p>
         <div className="player-card opponent"><span className="avatar">♚</span><div><small>DEIN GEGNER</small><b>Deutsch-Champion</b></div><i>{thinking?'•••':'1250'}</i></div>
         <div className={`turn-status ${game.inCheck()?'check':''}`}><span className="pulse"/><div><small>PARTIESTATUS</small><b>{status}</b></div></div>
         <div className="game-actions"><button onClick={newGame}>↻ Neue Partie</button><button onClick={undo} disabled={history.length<2}>↶ Zurück</button><button onClick={()=>setSound(!sound)}>{sound?'♪ Ton an':'♪ Ton aus'}</button></div>
@@ -178,8 +179,8 @@ export default function Home() {
 
       <aside className="match-panel moves-panel">
         <div className="moves-heading"><div><p className="eyebrow">PARTIEVERLAUF</p><h2>Deine Züge</h2></div><span>{history.length}</span></div>
-        <div className="move-list">{history.length===0?<div className="empty-moves"><span>♟</span><p>Wähle eine weiße Figur. Leuchtende Punkte zeigen alle legalen Züge.</p></div>:Array.from({length:Math.ceil(history.length/2)},(_,i)=><div className="move-row" key={i}><small>{i+1}.</small><span>{history[i*2]?.san}</span><span>{history[i*2+1]?.san||'…'}</span></div>)}</div>
-        <div className="daily-card"><small>TAGESZIEL</small><div><b>{Math.min(5,Math.ceil(history.length/2))} / 5</b><span>Züge spielen</span></div><div className="daily-track"><i style={{width:`${Math.min(100,Math.ceil(history.length/2)*20)}%`}}/></div></div>
+        <div className="move-list">{history.length===0?<div className="empty-moves"><span>DE</span><p>Spiele einen Zug, um deine nächste Deutsch-Übung zu öffnen.</p></div>:Array.from({length:Math.ceil(history.length/2)},(_,i)=><div className="move-row" key={i}><small>{i+1}.</small><span>{history[i*2]?.san}</span><span>{history[i*2+1]?.san||'…'}</span></div>)}</div>
+        <div className="daily-card"><small>TAGESZIEL</small><div><b>{Math.min(5,Math.ceil(history.length/2))} / 5</b><span>Deutsch-Übungen</span></div><div className="daily-track"><i style={{width:`${Math.min(100,Math.ceil(history.length/2)*20)}%`}}/></div></div>
       </aside>
     </section>
 
