@@ -15,31 +15,63 @@ const icons: Record<string,string> = {
 };
 const pieceNames: Record<string,string> = { p:'Bauer', n:'Springer', b:'Läufer', r:'Turm', q:'Dame', k:'König' };
 const values: Record<string,number> = { p:1, n:3, b:3, r:5, q:9, k:100 };
+const shuffled = (length:number) => Array.from({length},(_,index)=>index).sort(()=>Math.random()-.5);
 const quizzes: Record<Level,Quiz[]> = {
   A1: [
     { question:'Was bedeutet „Guten Morgen“?', answers:['Good morning','Good evening','Goodbye'], correct:0, note:'„Guten Morgen“ sagt man am Anfang des Tages.' },
     { question:'Ergänze: Ich ___ aus Wien.', answers:['komme','kommt','kommen'], correct:0, note:'Mit „ich“ heißt es: ich komme.' },
     { question:'Welcher Artikel passt? ___ Haus', answers:['der','die','das'], correct:2, note:'Es heißt „das Haus“.' },
+    { question:'Wie sagt man „Thank you“?', answers:['Bitte','Danke','Hallo'], correct:1, note:'„Danke“ bedeutet thank you.' },
+    { question:'Ergänze: Das ist ___ Freundin.', answers:['mein','meine','meinen'], correct:1, note:'„Freundin“ ist feminin: meine Freundin.' },
+    { question:'Was ist das Gegenteil von „groß“?', answers:['klein','lang','alt'], correct:0, note:'Groß und klein sind Gegenteile.' },
+    { question:'Ergänze: Wir ___ Deutsch.', answers:['lernen','lernt','lerne'], correct:0, note:'Mit „wir“ heißt es: wir lernen.' },
+    { question:'Welche Zahl ist „zwölf“?', answers:['20','2','12'], correct:2, note:'Zwölf ist die Zahl 12.' },
+    { question:'Was bedeutet „Wie geht es dir?“', answers:['What is your name?','How are you?','Where are you?'], correct:1, note:'Das ist eine häufige Frage zur Begrüßung.' },
+    { question:'Ergänze: Ich trinke ___ Kaffee.', answers:['ein','eine','einen'], correct:2, note:'„Kaffee“ ist maskulin und steht im Akkusativ.' },
   ],
   A2: [
     { question:'Ergänze: Am Wochenende ___ ich länger schlafen.', answers:['kann','können','kannst'], correct:0, note:'Modalverb mit „ich“: ich kann.' },
     { question:'Was bedeutet „Danach gehe ich einkaufen“?', answers:['Then I go shopping','Before I cook','I stay home'], correct:0, note:'„Danach“ verbindet Handlungen in einer Reihenfolge.' },
     { question:'Wohin gehst du?', answers:['In die Stadt','In der Stadt','Mit die Stadt'], correct:0, note:'Richtung: in + Akkusativ.' },
+    { question:'Ergänze: Gestern ___ ich lange gearbeitet.', answers:['habe','bin','werde'], correct:0, note:'Perfekt mit „arbeiten“: ich habe gearbeitet.' },
+    { question:'Welche Form ist richtig?', answers:['größer als','mehr groß wie','größer wie'], correct:0, note:'Vergleiche bildet man mit Komparativ + als.' },
+    { question:'Ergänze: Ich interessiere mich ___ Musik.', answers:['für','an','mit'], correct:0, note:'Sich interessieren für + Akkusativ.' },
+    { question:'Was bedeutet „Ich habe den Bus verpasst“?', answers:['I missed the bus','I found the bus','I drove the bus'], correct:0, note:'„Verpassen“ bedeutet to miss.' },
+    { question:'Ergänze: Kannst du mir bitte ___?', answers:['helfen','hilfst','geholfen'], correct:0, note:'Nach einem Modalverb steht der Infinitiv am Ende.' },
+    { question:'Welche Antwort passt? „Wie oft trainierst du?“', answers:['Dreimal pro Woche','Seit drei Uhr','Um die Ecke'], correct:0, note:'„Wie oft“ fragt nach einer Häufigkeit.' },
+    { question:'Ergänze: Sie fährt ___ dem Zug.', answers:['mit','bei','nach'], correct:0, note:'Verkehrsmittel verwendet man mit „mit“ + Dativ.' },
   ],
   B1: [
     { question:'Ergänze: Ich bleibe zu Hause, weil es draußen ___.', answers:['regnet','regnen','regnete ist'], correct:0, note:'Im weil-Satz steht das Verb am Ende.' },
     { question:'Obwohl er müde ist, ___ er zur Arbeit.', answers:['geht','er geht','gehen'], correct:0, note:'Nach dem Nebensatz folgt direkt das Verb.' },
     { question:'Wenn ich Zeit habe, ___ ich meine Freunde.', answers:['besuche','ich besuche','besucht'], correct:0, note:'Im Hauptsatz steht das Verb an Position eins.' },
+    { question:'Ergänze: Seitdem ich hier wohne, ___ ich viele Leute kennengelernt.', answers:['habe','bin','hatte'], correct:0, note:'Das Perfekt von „kennenlernen“ wird mit „haben“ gebildet.' },
+    { question:'Welcher Satz ist korrekt?', answers:['Ich weiß nicht, ob er kommt.','Ich weiß nicht, ob kommt er.','Ich nicht weiß, er kommt ob.'], correct:0, note:'Im ob-Satz steht das Verb am Ende.' },
+    { question:'Ergänze: Das ist der Mann, ___ mir geholfen hat.', answers:['der','den','dem'], correct:0, note:'Das Relativpronomen ist hier das Subjekt: der.' },
+    { question:'Was bedeutet „Es kommt darauf an“?', answers:['It depends','It arrives','It stops'], correct:0, note:'Diese Wendung bedeutet: it depends.' },
+    { question:'Ergänze: Ich freue mich ___, dich wiederzusehen.', answers:['darauf','damit','davon'], correct:0, note:'Sich freuen auf wird als „darauf“ aufgenommen.' },
+    { question:'Welche Form ist höflich?', answers:['Könnten Sie das wiederholen?','Du wiederholst das.','Wiederholen!'], correct:0, note:'Konjunktiv II klingt höflich und respektvoll.' },
+    { question:'Ergänze: Je mehr ich übe, ___ leichter wird es.', answers:['desto','obwohl','sobald'], correct:0, note:'Die feste Struktur lautet: je …, desto …' },
   ],
   B2: [
     { question:'Welcher Satz gibt einen höflichen Rat?', answers:['Du musst kündigen.','Ich würde mit ihr darüber sprechen.','Mach das sofort!'], correct:1, note:'Konjunktiv II macht Ratschläge höflicher.' },
     { question:'Wähle das korrekte Passiv.', answers:['Der Antrag wird bearbeitet.','Der Antrag bearbeitet sein.','Der Antrag wird bearbeiten.'], correct:0, note:'Passiv: werden + Partizip II.' },
     { question:'Die Kollegin, ___ Vorschlag angenommen wurde, freut sich.', answers:['deren','der','die'], correct:0, note:'„Deren“ ist ein Relativpronomen im Genitiv.' },
+    { question:'Ergänze: Er tut so, als ___ er alles.', answers:['wüsste','weiß','wissen'], correct:0, note:'Nach „als ob/als“ verwendet man oft den Konjunktiv II.' },
+    { question:'Welche Formulierung ist idiomatisch?', answers:['Das steht außer Frage.','Das liegt ohne Frage.','Das geht hinter Frage.'], correct:0, note:'„Außer Frage stehen“ bedeutet unbestreitbar sein.' },
+    { question:'Ergänze: Ungeachtet ___ Kritik setzte sie das Projekt fort.', answers:['der','die','den'], correct:0, note:'„Ungeachtet“ wird standardsprachlich mit Genitiv verwendet.' },
+    { question:'Welcher Satz drückt eine Vermutung aus?', answers:['Er dürfte schon angekommen sein.','Er kommt gestern an.','Er muss angekommen hätte.'], correct:0, note:'„Dürfte“ kann eine vorsichtige Vermutung ausdrücken.' },
+    { question:'Ergänze: Die Maßnahmen trugen dazu bei, die Kosten zu ___.', answers:['senken','sinken','versenken'], correct:0, note:'Man senkt etwas; etwas sinkt von selbst.' },
+    { question:'Welche Wendung bedeutet „to take into account“?', answers:['in Betracht ziehen','außer Acht lassen','zur Sprache bringen'], correct:0, note:'„Etwas in Betracht ziehen“ heißt, es zu berücksichtigen.' },
+    { question:'Ergänze: Kaum hatte er angerufen, ___ sie vor der Tür.', answers:['stand','stünde','steht'], correct:0, note:'„Kaum hatte …“ beschreibt zwei unmittelbar folgende Ereignisse.' },
   ],
 };
 
 export default function Home() {
   const gameRef = useRef(new Chess());
+  const quizQueues = useRef<Record<Level,number[]>>({ A1:[], A2:[], B1:[], B2:[] });
+  const retryQueues = useRef<Record<Level,number[]>>({ A1:[], A2:[], B1:[], B2:[] });
+  const quizStarted = useRef<Record<Level,boolean>>({ A1:false, A2:false, B1:false, B2:false });
   const [position, setPosition] = useState(gameRef.current.fen());
   const [selected, setSelected] = useState<Square | null>(null);
   const [legalTargets, setLegalTargets] = useState<Square[]>([]);
@@ -47,6 +79,7 @@ export default function Home() {
   const [level, setLevel] = useState<Level>('A1');
   const [chooser, setChooser] = useState(false);
   const [quiz, setQuiz] = useState<Quiz|null>(null);
+  const [activeQuizIndex, setActiveQuizIndex] = useState<number|null>(null);
   const [answered, setAnswered] = useState<number|null>(null);
   const [pendingMove, setPendingMove] = useState<Move|null>(null);
   const [xp, setXp] = useState(0);
@@ -66,6 +99,10 @@ export default function Home() {
       if (saved.level) setLevel(saved.level);
       if (saved.xp) setXp(saved.xp);
       if (saved.wins) setWins(saved.wins);
+      const learning = JSON.parse(localStorage.getItem('schachdeutsch-lessons-v1') || '{}');
+      if (learning.queues) quizQueues.current = learning.queues;
+      if (learning.retries) retryQueues.current = learning.retries;
+      if (learning.started) quizStarted.current = learning.started;
     } catch {}
   }, []);
   useEffect(() => {
@@ -78,6 +115,28 @@ export default function Home() {
     voice.lang = 'de-DE'; voice.rate = .86;
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(voice);
+  }
+
+  function saveLearningState() {
+    try { localStorage.setItem('schachdeutsch-lessons-v1', JSON.stringify({ queues:quizQueues.current, retries:retryQueues.current, started:quizStarted.current })); } catch {}
+  }
+
+  function nextQuizFor(currentLevel:Level):Quiz|null {
+    const retries = retryQueues.current[currentLevel];
+    let index:number;
+    if (retries.length) {
+      index = retries.shift()!;
+    } else {
+      if (!quizQueues.current[currentLevel].length) {
+        if (quizStarted.current[currentLevel]) return null;
+        quizStarted.current[currentLevel] = true;
+        quizQueues.current[currentLevel] = shuffled(quizzes[currentLevel].length);
+      }
+      index = quizQueues.current[currentLevel].shift()!;
+    }
+    saveLearningState();
+    setActiveQuizIndex(index);
+    return quizzes[currentLevel][index];
   }
 
   function clickSquare(square:Square) {
@@ -94,10 +153,15 @@ export default function Home() {
       setLastMove({from:move.from,to:move.to});
       setPosition(game.fen());
       setSelected(null); setLegalTargets([]); setPendingMove(move);
-      const bank = quizzes[level];
-      const nextQuiz = bank[(history.length / 2) % bank.length | 0];
-      setQuiz(nextQuiz);
-      announce(nextQuiz.question);
+      const nextQuiz = nextQuizFor(level);
+      if (nextQuiz) {
+        setQuiz(nextQuiz);
+        announce(nextQuiz.question);
+      } else {
+        setPendingMove(null);
+        announce(`${level} vollständig! Alle Übungen sind gemeistert.`);
+        opponentReply();
+      }
     } catch {
       setSelected(null); setLegalTargets([]);
     }
@@ -114,12 +178,21 @@ export default function Home() {
     setAnswered(index);
     const correct = index === quiz.correct;
     if (correct) { setXp(value => value + 15 + Math.min(streak,5)*2); setStreak(value => value + 1); announce('Richtig!'); }
-    else { setStreak(0); announce('Fast. Versuch es beim nächsten Zug.'); }
+    else {
+      if (activeQuizIndex !== null && !retryQueues.current[level].includes(activeQuizIndex)) retryQueues.current[level].push(activeQuizIndex);
+      saveLearningState();
+      setStreak(0); announce('Fast. Diese Übung kommt später noch einmal.');
+    }
   }
 
   function continueGame() {
-    setQuiz(null); setAnswered(null); setPendingMove(null);
+    setQuiz(null); setAnswered(null); setPendingMove(null); setActiveQuizIndex(null);
     if (game.isGameOver()) { if (game.isCheckmate() && game.turn()==='b') setWins(value=>value+1); return; }
+    opponentReply();
+  }
+
+  function opponentReply() {
+    if (game.isGameOver()) return;
     setThinking(true);
     window.setTimeout(() => {
       const moves = game.moves({ verbose:true }) as Move[];
@@ -133,7 +206,7 @@ export default function Home() {
   }
 
   function newGame() {
-    game.reset(); setPosition(game.fen()); setSelected(null); setLegalTargets([]); setLastMove(null); setQuiz(null); setAnswered(null); setPendingMove(null); setThinking(false); setStreak(0);
+    game.reset(); setPosition(game.fen()); setSelected(null); setLegalTargets([]); setLastMove(null); setQuiz(null); setAnswered(null); setPendingMove(null); setActiveQuizIndex(null); setThinking(false); setStreak(0);
   }
 
   function undo() {
