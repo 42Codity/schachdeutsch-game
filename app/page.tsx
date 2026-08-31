@@ -1,53 +1,190 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Chess, type Move, type Square } from 'chess.js';
 
-type Level = 'A1'|'A2'|'B1'|'B2';
-type Piece = { square:string; symbol:string; color:'white'|'black'; name:string };
-type Lesson = { title:string; instruction:string; translation:string; focus:string; grammar:string; from:string; to:string; pieces:Piece[]; success:string };
-type Progress = Record<Level,number>;
+type Level = 'A1' | 'A2' | 'B1' | 'B2';
+type Quiz = { question: string; answers: string[]; correct: number; note: string };
 
-const P=(square:string,symbol:string,color:'white'|'black',name:string):Piece=>({square,symbol,color,name});
-const lessons:Record<Level,Lesson[]> = {
-  A1:[
-    {title:'Der Springer',instruction:'Ziehe den Springer nach f3.',translation:'Move the knight to f3.',focus:'der Springer',grammar:'Imperativ: Ziehe …',from:'g1',to:'f3',success:'Sehr gut! Der Springer springt.',pieces:[P('e1','♔','white','König'),P('g1','♘','white','Springer'),P('e2','♙','white','Bauer'),P('e8','♚','black','König')]},
-    {title:'Der Bauer',instruction:'Der Bauer geht zwei Felder vor.',translation:'The pawn moves forward two squares.',focus:'zwei Felder',grammar:'Zahlen + Plural',from:'d2',to:'d4',success:'Richtig! Zwei Felder nach vorn.',pieces:[P('e1','♔','white','König'),P('d2','♙','white','Bauer'),P('c2','♙','white','Bauer'),P('e8','♚','black','König')]},
-    {title:'Der Läufer',instruction:'Ziehe den Läufer nach g5.',translation:'Move the bishop to g5.',focus:'der Läufer',grammar:'Akkusativ: den Läufer',from:'c1',to:'g5',success:'Ausgezeichnet! A1 geschafft.',pieces:[P('e1','♔','white','König'),P('c1','♗','white','Läufer'),P('e8','♚','black','König')]},
+const levels: Level[] = ['A1', 'A2', 'B1', 'B2'];
+const files = ['a','b','c','d','e','f','g','h'];
+const ranks = [8,7,6,5,4,3,2,1];
+const icons: Record<string,string> = {
+  wp:'♙', wn:'♘', wb:'♗', wr:'♖', wq:'♕', wk:'♔',
+  bp:'♟', bn:'♞', bb:'♝', br:'♜', bq:'♛', bk:'♚',
+};
+const pieceNames: Record<string,string> = { p:'Bauer', n:'Springer', b:'Läufer', r:'Turm', q:'Dame', k:'König' };
+const values: Record<string,number> = { p:1, n:3, b:3, r:5, q:9, k:100 };
+const quizzes: Record<Level,Quiz[]> = {
+  A1: [
+    { question:'Was bedeutet „der Springer“?', answers:['The knight','The bishop','The pawn'], correct:0, note:'Der Springer bewegt sich in einer L-Form.' },
+    { question:'Wie heißt „to move“ auf Deutsch?', answers:['schlagen','ziehen','verlieren'], correct:1, note:'Eine Figur ziehen = to move a piece.' },
+    { question:'Welche Figur ist „die Dame“?', answers:['♔','♕','♖'], correct:1, note:'Die Dame ist die stärkste Figur.' },
   ],
-  A2:[
-    {title:'Die Möglichkeit',instruction:'Du kannst den Turm nach a7 ziehen.',translation:'You can move the rook to a7.',focus:'können',grammar:'Modalverb + Infinitiv',from:'a1',to:'a7',success:'Genau! Das Modalverb steht auf Position zwei.',pieces:[P('e1','♔','white','König'),P('a1','♖','white','Turm'),P('e8','♚','black','König'),P('h8','♜','black','Turm')]},
-    {title:'Der nächste Zug',instruction:'Danach schlägt die Dame den Bauern auf h5.',translation:'After that, the queen captures the pawn on h5.',focus:'danach',grammar:'Zeitadverb + Verb',from:'d1',to:'h5',success:'Stark! „Danach“ verbindet zwei Schritte.',pieces:[P('e1','♔','white','König'),P('d1','♕','white','Dame'),P('e8','♚','black','König'),P('h5','♟','black','Bauer')]},
-    {title:'Die Stellung',instruction:'Stell den Springer auf das Feld e4.',translation:'Place the knight on square e4.',focus:'stellen auf',grammar:'Wechselpräposition + Akkusativ',from:'f2',to:'e4',success:'Prima! Wohin? Auf das Feld.',pieces:[P('g1','♔','white','König'),P('f2','♘','white','Springer'),P('e8','♚','black','König')]},
+  A2: [
+    { question:'Ergänze: Du ___ den Bauern schlagen.', answers:['kannst','können','kann'], correct:0, note:'Mit „du“ heißt es: du kannst.' },
+    { question:'Was bedeutet „Danach ziehe ich den Turm“?', answers:['Before that I move','Then I move','Never move'], correct:1, note:'„Danach“ verbindet Handlungen in einer Reihenfolge.' },
+    { question:'Wohin stellst du die Figur?', answers:['Auf das Feld','Auf dem Feld','Mit das Feld'], correct:0, note:'Richtung: auf + Akkusativ.' },
   ],
-  B1:[
-    {title:'Der Grund',instruction:'Ziehe den Läufer nach b5, weil du den König angreifen willst.',translation:'Move the bishop to b5 because you want to attack the king.',focus:'weil',grammar:'Nebensatz: Verb am Ende',from:'f1',to:'b5',success:'Richtig! Nach „weil“ steht „willst“ am Ende.',pieces:[P('e1','♔','white','König'),P('f1','♗','white','Läufer'),P('e8','♚','black','König'),P('c7','♟','black','Bauer')]},
-    {title:'Der Gegensatz',instruction:'Obwohl der Bauer bedroht ist, rückt er nach e5 vor.',translation:'Although the pawn is threatened, it advances to e5.',focus:'obwohl',grammar:'Konzessiver Nebensatz',from:'e4',to:'e5',success:'Sehr gut! „Obwohl“ beschreibt einen Gegensatz.',pieces:[P('g1','♔','white','König'),P('e4','♙','white','Bauer'),P('e8','♚','black','König'),P('f6','♞','black','Springer')]},
-    {title:'Die Bedingung',instruction:'Wenn die Linie frei ist, ziehst du den Turm nach d8.',translation:'If the file is open, move the rook to d8.',focus:'wenn',grammar:'Bedingung: wenn …, dann …',from:'d1',to:'d8',success:'Perfekt! Die Bedingung ist erfüllt.',pieces:[P('g1','♔','white','König'),P('d1','♖','white','Turm'),P('e8','♚','black','König')]},
+  B1: [
+    { question:'Ergänze: Ich rochiere, weil mein König sicherer ___.', answers:['ist','sein','sind'], correct:0, note:'Im weil-Satz steht das Verb am Ende.' },
+    { question:'Obwohl der Bauer bedroht ist, ___ er vor.', answers:['rückt','vor rückt','rücken'], correct:0, note:'Im Hauptsatz steht das konjugierte Verb an Position zwei.' },
+    { question:'Wenn die Linie frei ist, ___ ich den Turm.', answers:['ziehe','ich ziehe','gezogen'], correct:0, note:'Nach dem Nebensatz folgt direkt das Verb.' },
   ],
-  B2:[
-    {title:'Der Konjunktiv',instruction:'An deiner Stelle würde ich die Dame nach f7 ziehen.',translation:'In your position, I would move the queen to f7.',focus:'würde … ziehen',grammar:'Konjunktiv II für Ratschläge',from:'h5',to:'f7',success:'Glänzend! So formuliert man einen höflichen Rat.',pieces:[P('g1','♔','white','König'),P('h5','♕','white','Dame'),P('c4','♗','white','Läufer'),P('e8','♚','black','König'),P('f7','♟','black','Bauer')]},
-    {title:'Das Passiv',instruction:'Der ungedeckte Bauer auf c6 muss vom Läufer geschlagen werden.',translation:'The undefended pawn on c6 must be captured by the bishop.',focus:'geschlagen werden',grammar:'Modalverb + Passiv',from:'g2',to:'c6',success:'Hervorragend! Das Passiv betont die Handlung.',pieces:[P('g1','♔','white','König'),P('g2','♗','white','Läufer'),P('e8','♚','black','König'),P('c6','♟','black','Bauer')]},
-    {title:'Der Relativsatz',instruction:'Der Turm, dessen Linie nicht blockiert ist, setzt den König auf e8 matt.',translation:'The rook, whose file is not blocked, checkmates the king on e8.',focus:'dessen',grammar:'Relativpronomen im Genitiv',from:'e1',to:'e7',success:'Schachmatt! Du beherrschst den B2-Kurs.',pieces:[P('g1','♔','white','König'),P('e1','♖','white','Turm'),P('e8','♚','black','König'),P('g8','♜','black','Turm')]},
+  B2: [
+    { question:'Welcher Satz gibt einen höflichen Rat?', answers:['Du musst ziehen.','Ich würde den Läufer entwickeln.','Zieh endlich!'], correct:1, note:'Konjunktiv II macht Ratschläge höflicher.' },
+    { question:'Wähle das korrekte Passiv.', answers:['Der Bauer wird geschlagen.','Der Bauer schlägt worden.','Der Bauer wird schlagen.'], correct:0, note:'Passiv: werden + Partizip II.' },
+    { question:'Der Turm, ___ Linie offen ist, greift an.', answers:['dessen','dem','den'], correct:0, note:'„Dessen“ ist ein Relativpronomen im Genitiv.' },
   ],
 };
-const levels:Level[]=['A1','A2','B1','B2']; const files=['a','b','c','d','e','f','g','h']; const ranks=[8,7,6,5,4,3,2,1];
 
-export default function Home(){
-  const [level,setLevel]=useState<Level>('A1'); const [lessonIndex,setLessonIndex]=useState(0); const [selected,setSelected]=useState<string|null>(null); const [moved,setMoved]=useState(false); const [hint,setHint]=useState(false); const [chooser,setChooser]=useState(false); const [message,setMessage]=useState('Wähle eine Figur · Choose a piece'); const [xp,setXp]=useState(0); const [streak,setStreak]=useState(0); const [progress,setProgress]=useState<Progress>({A1:0,A2:0,B1:0,B2:0}); const lesson=lessons[level][lessonIndex];
-  useEffect(()=>{try{const saved=localStorage.getItem('schachdeutsch-progress');if(saved){const data=JSON.parse(saved);setProgress(data.progress||{A1:0,A2:0,B1:0,B2:0});setXp(data.xp||0);setLevel(data.level||'A1')}}catch{}},[]);
-  useEffect(()=>{try{localStorage.setItem('schachdeutsch-progress',JSON.stringify({progress,xp,level}))}catch{}},[progress,xp,level]);
-  useEffect(()=>{setSelected(null);setMoved(false);setHint(false);setMessage('Wähle eine Figur · Choose a piece')},[level,lessonIndex]);
-  const pieces=useMemo(()=>moved?lesson.pieces.filter(p=>p.square!==lesson.to).map(p=>p.square===lesson.from?{...p,square:lesson.to}:p):lesson.pieces,[lesson,moved]);
-  const courseProgress=Math.min(progress[level],lessons[level].length); const recommended=levels.find(l=>progress[l]<lessons[l].length)||'B2';
-  function chooseLevel(next:Level){setLevel(next);setLessonIndex(Math.min(progress[next],lessons[next].length-1));setChooser(false)}
-  function speak(){if(!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const voice=new SpeechSynthesisUtterance(lesson.instruction);voice.lang='de-DE';voice.rate=.78;window.speechSynthesis.speak(voice)}
-  function selectSquare(square:string){if(moved)return;const piece=pieces.find(p=>p.square===square);if(!selected){if(piece?.color==='white'){setSelected(square);setMessage(piece.square===lesson.from?`${piece.name} ausgewählt.`:'Versuche eine andere Figur.')}return}if(square===lesson.to&&selected===lesson.from){setMoved(true);setSelected(null);setMessage(lesson.success);setXp(v=>v+25);setStreak(v=>v+1);setProgress(old=>({...old,[level]:Math.max(old[level],lessonIndex+1)}))}else{setSelected(piece?.color==='white'?square:null);setMessage('Nicht ganz. Lies den Satz noch einmal!');setStreak(0)}}}
-  function nextLesson(){if(lessonIndex<lessons[level].length-1)setLessonIndex(v=>v+1);else{const next=levels[levels.indexOf(level)+1];if(next){setLevel(next);setLessonIndex(0);setChooser(true)}else{setLessonIndex(0);setChooser(true)}}
-  return <main className="app-shell">
-    <nav className="topbar"><a className="brand" href="#"><span className="brand-mark">♞</span><span>SCHACH<span className="brand-accent">DEUTSCH</span></span></a><button className="level-pill" onClick={()=>setChooser(true)}><span>NIVEAU</span><b>{level}</b><i>⌄</i></button><div className="progress-wrap"><span className="progress-label">Lektion {lessonIndex+1} von {lessons[level].length}</span><span className="progress-track"><span style={{width:`${((lessonIndex+(moved?1:0))/lessons[level].length)*100}%`}}/></span></div><div className="stats"><span>🔥 <b>{streak}</b></span><span className="xp">{xp} XP</span></div></nav>
-    <section className="game-layout"><div className="lesson-panel"><div className="lesson-number">{level}</div><p className="eyebrow">{level} · Lektion {lessonIndex+1} · {lesson.title}</p><h1>{lesson.instruction}</h1><div className="lesson-actions"><button className="round-button" onClick={speak} aria-label="Listen">♪</button><button className="text-button" onClick={()=>setHint(!hint)}>{hint?'Hilfen verbergen':'Sprachhilfe zeigen'}</button></div><div className={`hint ${hint?'visible':''}`}><span>{lesson.translation}</span><b>{lesson.grammar}</b></div><div className="word-card"><span className="word-piece">♞</span><div><small>SPRACHZIEL · {level}</small><strong>{lesson.focus}</strong></div><button onClick={speak}>↗</button></div><div className={`feedback ${moved?'success':''}`} aria-live="polite"><span>{moved?'✓':'→'}</span><p>{message}</p></div><button className="continue" onClick={nextLesson} disabled={!moved}>{lessonIndex===lessons[level].length-1?(level==='B2'?'Kurs abschließen':'Nächstes Niveau'):'Weiter'} <span>→</span></button></div>
-      <div className="board-area"><div className="board-frame"><div className="board" role="grid" aria-label="Interactive chess board">{ranks.flatMap((rank,row)=>files.map((file,col)=>{const square=`${file}${rank}`;const piece=pieces.find(p=>p.square===square);return <button key={square} role="gridcell" aria-label={`${square}${piece?`, ${piece.name}`:''}`} onClick={()=>selectSquare(square)} className={`square ${(row+col)%2===0?'light':'dark'} ${selected===square?'selected':''} ${hint&&square===lesson.to?'target':''}`}>{col===0&&<span className="rank">{rank}</span>}{row===7&&<span className="file">{file}</span>}{piece&&<span className={`piece ${piece.color}`}>{piece.symbol}</span>}</button>}))}</div></div><div className="board-caption"><span><i/> DU SPIELST WEISS</span><span>{courseProgress}/{lessons[level].length} LEKTIONEN ABGESCHLOSSEN</span></div></div>
-    </section><footer><span>Ein Zug. Ein Wort. Jeden Tag.</span><button onClick={()=>setChooser(true)}>Lernweg ansehen →</button></footer>
-    {chooser&&<div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Select German level"><section className="level-modal"><button className="close" onClick={()=>setChooser(false)} aria-label="Close">×</button><p className="eyebrow">DEIN LERNWEG</p><h2>Wähle dein Niveau</h2><p className="modal-copy">Jedes Niveau verbindet Schachtaktik mit passender Grammatik und neuem Wortschatz.</p><div className="level-grid">{levels.map((item,i)=>{const done=progress[item];const complete=done>=lessons[item].length;return <button key={item} className={`level-card ${item===level?'active':''}`} onClick={()=>chooseLevel(item)}><span className="level-code">{item}</span><span className="level-name">{['Grundlagen','Alltagssprache','Selbstständig','Fortgeschritten'][i]}</span><span className="mini-track"><i style={{width:`${(done/lessons[item].length)*100}%`}}/></span><small>{complete?'✓ Abgeschlossen':`${done} von ${lessons[item].length} Lektionen`}</small>{item===recommended&&<em>EMPFOHLEN</em>}</button>})}</div><p className="saved-note">☁ Dein Fortschritt wird auf diesem Gerät gespeichert.</p></section></div>}
-  </main>
+export default function Home() {
+  const gameRef = useRef(new Chess());
+  const [position, setPosition] = useState(gameRef.current.fen());
+  const [selected, setSelected] = useState<Square | null>(null);
+  const [legalTargets, setLegalTargets] = useState<Square[]>([]);
+  const [lastMove, setLastMove] = useState<{from:Square;to:Square}|null>(null);
+  const [level, setLevel] = useState<Level>('A1');
+  const [chooser, setChooser] = useState(false);
+  const [quiz, setQuiz] = useState<Quiz|null>(null);
+  const [answered, setAnswered] = useState<number|null>(null);
+  const [pendingMove, setPendingMove] = useState<Move|null>(null);
+  const [xp, setXp] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [wins, setWins] = useState(0);
+  const [thinking, setThinking] = useState(false);
+  const [sound, setSound] = useState(true);
+
+  const game = gameRef.current;
+  const board = useMemo(() => game.board(), [position, game]);
+  const history = useMemo(() => game.history({ verbose:true }), [position, game]);
+  const status = game.isCheckmate() ? (game.turn()==='w'?'Schachmatt — Schwarz gewinnt':'Schachmatt — Du gewinnst!') : game.isDraw() ? 'Remis' : game.inCheck() ? 'Schach!' : thinking ? 'Gegner denkt …' : game.turn()==='w' ? 'Du bist am Zug' : 'Deutsch-Champion ist am Zug';
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('schachdeutsch-game') || '{}');
+      if (saved.level) setLevel(saved.level);
+      if (saved.xp) setXp(saved.xp);
+      if (saved.wins) setWins(saved.wins);
+    } catch {}
+  }, []);
+  useEffect(() => {
+    try { localStorage.setItem('schachdeutsch-game', JSON.stringify({ level, xp, wins })); } catch {}
+  }, [level, xp, wins]);
+
+  function announce(text:string) {
+    if (!sound || !('speechSynthesis' in window)) return;
+    const voice = new SpeechSynthesisUtterance(text);
+    voice.lang = 'de-DE'; voice.rate = .86;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(voice);
+  }
+
+  function clickSquare(square:Square) {
+    if (game.turn() !== 'w' || thinking || quiz || game.isGameOver()) return;
+    const piece = game.get(square);
+    if (!selected) {
+      if (piece?.color === 'w') select(square);
+      return;
+    }
+    if (square === selected) { setSelected(null); setLegalTargets([]); return; }
+    if (piece?.color === 'w') { select(square); return; }
+    try {
+      const move = game.move({ from:selected, to:square, promotion:'q' });
+      setLastMove({from:move.from,to:move.to});
+      setPosition(game.fen());
+      setSelected(null); setLegalTargets([]); setPendingMove(move);
+      const bank = quizzes[level];
+      setQuiz(bank[(history.length / 2) % bank.length | 0]);
+      announce(`${pieceNames[move.piece]} nach ${move.to}.`);
+    } catch {
+      setSelected(null); setLegalTargets([]);
+    }
+  }
+
+  function select(square:Square) {
+    setSelected(square);
+    const moves = game.moves({ square, verbose:true }) as Move[];
+    setLegalTargets(moves.map(move => move.to));
+  }
+
+  function answer(index:number) {
+    if (!quiz || answered !== null) return;
+    setAnswered(index);
+    const correct = index === quiz.correct;
+    if (correct) { setXp(value => value + 15 + Math.min(streak,5)*2); setStreak(value => value + 1); announce('Richtig!'); }
+    else { setStreak(0); announce('Fast. Versuch es beim nächsten Zug.'); }
+  }
+
+  function continueGame() {
+    setQuiz(null); setAnswered(null); setPendingMove(null);
+    if (game.isGameOver()) { if (game.isCheckmate() && game.turn()==='b') setWins(value=>value+1); return; }
+    setThinking(true);
+    window.setTimeout(() => {
+      const moves = game.moves({ verbose:true }) as Move[];
+      if (!moves.length) { setThinking(false); return; }
+      const noise = level==='A1'?7:level==='A2'?4:level==='B1'?2:1;
+      const ranked = moves.map(move => ({ move, score:(move.captured?values[move.captured]*10:0)+(move.san.includes('+')?4:0)+Math.random()*noise })).sort((a,b)=>b.score-a.score);
+      const reply = game.move(ranked[0].move);
+      setLastMove({from:reply.from,to:reply.to}); setPosition(game.fen()); setThinking(false);
+      announce(`${pieceNames[reply.piece]} nach ${reply.to}.`);
+    }, 650);
+  }
+
+  function newGame() {
+    game.reset(); setPosition(game.fen()); setSelected(null); setLegalTargets([]); setLastMove(null); setQuiz(null); setAnswered(null); setPendingMove(null); setThinking(false); setStreak(0);
+  }
+
+  function undo() {
+    if (thinking || quiz) return;
+    game.undo(); game.undo(); setPosition(game.fen()); setLastMove(null); setSelected(null); setLegalTargets([]);
+  }
+
+  return <main className="real-game">
+    <nav className="chess-nav">
+      <a className="brand" href="#"><span className="brand-mark">♞</span><span>SCHACH<span className="brand-accent">DEUTSCH</span></span></a>
+      <button className="level-pill" onClick={()=>setChooser(true)}><span>NIVEAU</span><b>{level}</b><i>⌄</i></button>
+      <div className="game-stats"><span>🔥 {streak}</span><span>🏆 {wins}</span><strong>{xp} XP</strong></div>
+    </nav>
+
+    <section className="match-layout">
+      <aside className="match-panel left-panel">
+        <p className="eyebrow">LIVE-PARTIE · {level}</p>
+        <h1>Spielend<br/><em>Deutsch</em> lernen.</h1>
+        <p className="intro">Jeder legale Zug startet eine kurze Sprach-Challenge. Baue deine Serie auf und besiege den Deutsch-Champion.</p>
+        <div className="player-card opponent"><span className="avatar">♚</span><div><small>DEIN GEGNER</small><b>Deutsch-Champion</b></div><i>{thinking?'•••':'1250'}</i></div>
+        <div className={`turn-status ${game.inCheck()?'check':''}`}><span className="pulse"/><div><small>PARTIESTATUS</small><b>{status}</b></div></div>
+        <div className="game-actions"><button onClick={newGame}>↻ Neue Partie</button><button onClick={undo} disabled={history.length<2}>↶ Zurück</button><button onClick={()=>setSound(!sound)}>{sound?'♪ Ton an':'♪ Ton aus'}</button></div>
+      </aside>
+
+      <div className="main-board-area">
+        <div className="real-board-frame">
+          <div className="board real-board" role="grid" aria-label="Playable chess board">
+            {ranks.flatMap((rank,row)=>files.map((file,col)=>{
+              const square=`${file}${rank}` as Square;
+              const piece=board[row][col];
+              const isLegal=legalTargets.includes(square);
+              const isLast=lastMove&&(lastMove.from===square||lastMove.to===square);
+              return <button key={square} role="gridcell" onClick={()=>clickSquare(square)} className={`square ${(row+col)%2===0?'light':'dark'} ${selected===square?'selected':''} ${isLegal?'legal':''} ${isLast?'last':''}`} aria-label={`${square}${piece?`, ${pieceNames[piece.type]}`:''}`}>
+                {col===0&&<span className="rank">{rank}</span>}{row===7&&<span className="file">{file}</span>}
+                {piece&&<span className={`piece ${piece.color==='w'?'white':'black'}`}>{icons[`${piece.color}${piece.type}`]}</span>}
+                {isLegal&&<i className={piece?'capture-dot':'move-dot'}/>} 
+              </button>;
+            }))}
+          </div>
+        </div>
+        <div className="board-under"><span><i/> DU SPIELST WEISS</span><b>{game.moveNumber()}. Zug</b></div>
+      </div>
+
+      <aside className="match-panel moves-panel">
+        <div className="moves-heading"><div><p className="eyebrow">PARTIEVERLAUF</p><h2>Deine Züge</h2></div><span>{history.length}</span></div>
+        <div className="move-list">{history.length===0?<div className="empty-moves"><span>♟</span><p>Wähle eine weiße Figur. Leuchtende Punkte zeigen alle legalen Züge.</p></div>:Array.from({length:Math.ceil(history.length/2)},(_,i)=><div className="move-row" key={i}><small>{i+1}.</small><span>{history[i*2]?.san}</span><span>{history[i*2+1]?.san||'…'}</span></div>)}</div>
+        <div className="daily-card"><small>TAGESZIEL</small><div><b>{Math.min(5,Math.ceil(history.length/2))} / 5</b><span>Züge spielen</span></div><div className="daily-track"><i style={{width:`${Math.min(100,Math.ceil(history.length/2)*20)}%`}}/></div></div>
+      </aside>
+    </section>
+
+    {quiz&&<div className="quiz-drawer" role="dialog" aria-modal="true"><section><div className="quiz-top"><span>+{15+Math.min(streak,5)*2} XP</span><small>{level} · SPRACH-CHALLENGE</small><b>{pendingMove?.san}</b></div><h2>{quiz.question}</h2><div className="answers">{quiz.answers.map((item,index)=><button key={item} onClick={()=>answer(index)} disabled={answered!==null} className={answered===null?'':index===quiz.correct?'right':index===answered?'wrong':''}><i>{String.fromCharCode(65+index)}</i>{item}<span>{answered!==null&&index===quiz.correct?'✓':''}</span></button>)}</div>{answered!==null&&<div className="quiz-result"><p><b>{answered===quiz.correct?'Richtig! Serie verlängert.':'Gute Übung!'}</b> {quiz.note}</p><button onClick={continueGame}>Gegner ziehen lassen →</button></div>}</section></div>}
+
+    {chooser&&<div className="modal-backdrop" role="dialog" aria-modal="true"><section className="level-modal"><button className="close" onClick={()=>setChooser(false)}>×</button><p className="eyebrow">SPIELSTÄRKE & SPRACHE</p><h2>Wähle dein Niveau</h2><p className="modal-copy">Die Schachregeln bleiben echt. Mit jedem Niveau werden Sprache und Gegner anspruchsvoller.</p><div className="level-grid">{levels.map((item,i)=><button key={item} className={`level-card ${item===level?'active':''}`} onClick={()=>{setLevel(item);setChooser(false);newGame()}}><span className="level-code">{item}</span><span className="level-name">{['Wörter & Figuren','Sätze & Alltag','Grammatik im Spiel','Strategisch sprechen'][i]}</span><small>Gegner: {['Einfach','Locker','Stark','Scharf'][i]}</small>{item===level&&<em>AKTIV</em>}</button>)}</div></section></div>}
+  </main>;
 }
