@@ -1,0 +1,22 @@
+'use client';
+import { useEffect, useMemo, useState } from 'react';
+type Level='A1'|'A2'|'B1'|'B2';
+type Item={word:string;english:string;emoji:string;choices:string[]};
+const bank:Record<Level,Item[]>={
+ A1:[{word:'der Fuchs',english:'fox',emoji:'🦊',choices:['🦊','🐸','🐻','🐧']},{word:'der Apfel',english:'apple',emoji:'🍎',choices:['🍓','🍎','🍋','🥕']},{word:'das Fahrrad',english:'bicycle',emoji:'🚲',choices:['🚗','🚲','🚂','✈️']},{word:'die Sonne',english:'sun',emoji:'☀️',choices:['🌙','⭐','☀️','☁️']},{word:'der Schlüssel',english:'key',emoji:'🔑',choices:['🔒','🔑','🔔','✂️']},{word:'das Haus',english:'house',emoji:'🏠',choices:['🏫','🏠','🏥','🏰']}],
+ A2:[{word:'der Regenschirm',english:'umbrella',emoji:'☂️',choices:['🧤','🧢','☂️','🥾']},{word:'die Zahnbürste',english:'toothbrush',emoji:'🪥',choices:['🧹','🪥','🧽','🧼']},{word:'die Kreuzung',english:'intersection',emoji:'🚦',choices:['🚦','⛽','🛤️','🅿️']},{word:'das Geschenk',english:'gift',emoji:'🎁',choices:['🎈','🎁','🎨','🎟️']},{word:'der Koffer',english:'suitcase',emoji:'🧳',choices:['🎒','🧳','👛','💼']},{word:'die Rechnung',english:'bill',emoji:'🧾',choices:['📖','🧾','✉️','📅']}],
+ B1:[{word:'die Verhandlung',english:'negotiation',emoji:'🤝',choices:['🤝','🙋','🤫','🤔']},{word:'die Umwelt',english:'environment',emoji:'🌍',choices:['🌍','🏭','🏙️','🚀']},{word:'der Fortschritt',english:'progress',emoji:'📈',choices:['📉','📈','⏸️','🔙']},{word:'die Genehmigung',english:'approval',emoji:'✅',choices:['❌','⚠️','✅','❓']},{word:'die Forschung',english:'research',emoji:'🔬',choices:['🔭','🔬','⚗️','🩺']},{word:'die Verantwortung',english:'responsibility',emoji:'🫡',choices:['🫡','🥳','😴','🤷']}],
+ B2:[{word:'die Nachhaltigkeit',english:'sustainability',emoji:'♻️',choices:['♻️','🛑','☢️','🔋']},{word:'die Meinungsfreiheit',english:'freedom of speech',emoji:'📣',choices:['🔕','📣','🔒','🕵️']},{word:'der Zusammenhalt',english:'solidarity',emoji:'🫂',choices:['🫂','🏃','🧍','🗣️']},{word:'die Gerechtigkeit',english:'justice',emoji:'⚖️',choices:['⚓','⚖️','⏳','🧭']},{word:'die Erkenntnis',english:'insight',emoji:'💡',choices:['💡','🔦','🕯️','🔥']},{word:'der Widerspruch',english:'contradiction',emoji:'↔️',choices:['➡️','↔️','⤴️','🔁']}]
+};
+const levels:Level[]=['A1','A2','B1','B2'];
+const shuffle=<T,>(items:T[])=>[...items].sort(()=>Math.random()-.5);
+export default function BildJagd(){
+ const [level,setLevel]=useState<Level>('A1'),[playing,setPlaying]=useState(false),[time,setTime]=useState(45),[score,setScore]=useState(0),[streak,setStreak]=useState(0),[index,setIndex]=useState(0),[order,setOrder]=useState<number[]>([]),[picked,setPicked]=useState<string|null>(null);
+ const item=bank[level][order[index]??0]; const choices=useMemo(()=>shuffle(item.choices),[item]);
+ useEffect(()=>{if(!playing)return;const id=setInterval(()=>setTime(t=>{if(t<=1){setPlaying(false);return 0}return t-1}),1000);return()=>clearInterval(id)},[playing]);
+ function start(){setOrder(shuffle(bank[level].map((_,i)=>i)));setIndex(0);setTime(45);setScore(0);setStreak(0);setPicked(null);setPlaying(true)}
+ function choose(choice:string){if(picked)return;setPicked(choice);const right=choice===item.emoji;if(right){setScore(s=>s+100+streak*20);setStreak(s=>s+1)}else setStreak(0);setTimeout(()=>{setPicked(null);if(index+1>=order.length){setOrder(shuffle(bank[level].map((_,i)=>i)));setIndex(0)}else setIndex(i=>i+1)},600)}
+ return <main className="picture-game"><nav className="mini-nav"><a href="/games">← ALL GAMES</a><b>🦊 BILDJAGD</b><span>{level} · {score} PTS</span></nav>
+ {!playing?<section className="picture-intro"><div className="picture-mosaic"><i>🦊</i><i>🍎</i><i>🚲</i><i>🌍</i></div><p>VISUAL GERMAN</p><h1>See it.<br/><em>Say it.</em></h1><span>Match German words with bold pictures. Fast eyes build fast recall.</span><div className="mini-levels">{levels.map(l=><button className={l===level?'active':''} onClick={()=>setLevel(l)} key={l}>{l}</button>)}</div><button className="pink-start" onClick={start}>START THE HUNT →</button>{time===0&&<strong>Last score: {score}</strong>}</section>:
+ <section className="picture-round"><header><span>🔥 {streak} STREAK</span><div><b>{time}</b><small>SECONDS</small></div><span>{score} POINTS</span></header><article><small>FIND THE PICTURE</small><h2>{item.word}</h2><p>{item.english}</p><div className="picture-choices">{choices.map(c=><button key={c} onClick={()=>choose(c)} className={picked?c===item.emoji?'right':c===picked?'wrong':'':''}>{c}</button>)}</div></article></section>}
+ </main>}

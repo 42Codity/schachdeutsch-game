@@ -217,7 +217,7 @@ export default function Home() {
   return <main className="real-game">
     <nav className="chess-nav">
       <a className="brand" href="#"><span className="brand-mark">♞</span><span>SCHACH<span className="brand-accent">DEUTSCH</span></span></a>
-      <a className="game-switch" href="/blitz">⚡ WortBlitz</a>
+      <a className="game-switch" href="/games">▦ All 5 Games</a>
       <button className="level-pill" onClick={()=>setChooser(true)}><span>NIVEAU</span><b>{level}</b><i>⌄</i></button>
       <div className="game-stats"><span>🔥 {streak}</span><span>🏆 {wins}</span><strong>{xp} XP</strong></div>
     </nav>

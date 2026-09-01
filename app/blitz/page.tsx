@@ -152,7 +152,7 @@ export default function WortBlitz() {
   return <main className="blitz-game">
     <nav className="blitz-nav">
       <a className="brand blitz-brand" href="/"><span className="brand-mark">♞</span><span>SCHACH<span className="brand-accent">DEUTSCH</span></span></a>
-      <div className="game-tabs"><a href="/">♟ Schach</a><span>⚡ WortBlitz</span></div>
+      <div className="game-tabs"><a href="/games">▦ All Games</a><a href="/">♟ Schach</a><span>⚡ WortBlitz</span></div>
       <div className="blitz-best">BEST <b>{best}</b></div>
     </nav>
 
