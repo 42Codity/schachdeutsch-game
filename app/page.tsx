@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess, type Move, type Square } from 'chess.js';
 import { quizzes, type Level, type Quiz } from './data/chessQuizzes';
 import { recordAnswer, recordChessWin } from './data/progress';
+import { recordMistake } from './data/mistakes';
 import ProgressPill from './components/ProgressPill';
 
 
@@ -136,6 +137,7 @@ export default function Home() {
     recordAnswer('chess', correct, 15 + Math.min(streak,5)*2);
     if (correct) { setStreak(value => value + 1); announce('Richtig!'); }
     else {
+      recordMistake({ game:'chess', level, prompt:quiz.question, answers:quiz.answers, correct:quiz.correct, note:quiz.note });
       if (activeQuizIndex !== null && !retryQueues.current[level].includes(activeQuizIndex)) retryQueues.current[level].push(activeQuizIndex);
       saveLearningState();
       setStreak(0); announce('Fast. Diese Übung kommt später noch einmal.');
