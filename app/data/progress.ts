@@ -18,6 +18,7 @@ export type Profile = {
   activeDays: string[];
   bestStreak: number;
   chessWins: number;
+  reviewsCorrect: number;
   games: Record<GameId, GameStats>;
   badges: string[];
   daily: { date: string; correct: number; answered: number; games: GameId[]; perGame: Partial<Record<GameId, number>>; done: boolean };
@@ -56,6 +57,7 @@ export const badges: Badge[] = [
   { id:'all-games', icon:'🎮', name:'Entdecker', text:'Alle 5 Spiele gespielt', earned:p => playedGames(p) >= 5 },
   { id:'chess-win', icon:'♚', name:'Schachmatt!', text:'Eine Schachpartie gewonnen', earned:p => p.chessWins >= 1 },
   { id:'satz-25', icon:'🧩', name:'Satzbauer', text:'25 Sätze richtig gebaut', earned:p => p.games.satz.correct >= 25 },
+  { id:'review-25', icon:'🔁', name:'Fehlerjäger', text:'25 Fehler im Fehlerheft richtig wiederholt', earned:p => p.reviewsCorrect >= 25 },
   { id:'level-5', icon:'⭐', name:'Level 5', text:'Spielerlevel 5 erreicht', earned:p => levelInfo(p.xp).level >= 5 },
   { id:'level-10', icon:'🌟', name:'Level 10', text:'Spielerlevel 10 erreicht', earned:p => levelInfo(p.xp).level >= 10 },
 ];
@@ -120,6 +122,7 @@ export function loadProfile(): Profile {
         activeDays: saved.activeDays ?? [],
         bestStreak: saved.bestStreak ?? 0,
         chessWins: saved.chessWins ?? 0,
+        reviewsCorrect: saved.reviewsCorrect ?? 0,
         games: { ...emptyGames(), ...(saved.games ?? {}) },
         badges: saved.badges ?? [],
         daily: saved.daily ?? emptyDaily(date),
@@ -130,7 +133,7 @@ export function loadProfile(): Profile {
     // First visit with the shared profile: carry over XP and wins from the chess game.
     let legacy: { xp?: number; wins?: number } = {};
     try { legacy = JSON.parse(localStorage.getItem('schachdeutsch-game') || '{}'); } catch {}
-    profile = { xp: legacy.xp ?? 0, activeDays: [], bestStreak: 0, chessWins: legacy.wins ?? 0, games: emptyGames(), badges: [], daily: emptyDaily(date) };
+    profile = { xp: legacy.xp ?? 0, activeDays: [], bestStreak: 0, chessWins: legacy.wins ?? 0, reviewsCorrect: 0, games: emptyGames(), badges: [], daily: emptyDaily(date) };
     try { localStorage.setItem(KEY, JSON.stringify(profile)); } catch {}
   }
   if (profile.daily.date !== date) profile.daily = emptyDaily(date);
@@ -160,8 +163,8 @@ function finish(profile: Profile, levelBefore: number) {
   save(profile, news);
 }
 
-/** Record one answer in any game. Returns nothing; listeners get a progress event. */
-export function recordAnswer(game: GameId, correct: boolean, xpGain: number) {
+/** Record one answer in any game, or a Fehlerheft review ('review'). Listeners get a progress event. */
+export function recordAnswer(game: GameId | 'review', correct: boolean, xpGain: number) {
   const profile = loadProfile();
   const levelBefore = levelInfo(profile.xp).level;
   const date = today();
@@ -169,8 +172,13 @@ export function recordAnswer(game: GameId, correct: boolean, xpGain: number) {
     profile.activeDays = [...profile.activeDays, date].slice(-400);
   }
   profile.bestStreak = Math.max(profile.bestStreak, currentStreak(profile));
-  profile.games[game].answered += 1;
   profile.daily.answered += 1;
+  if (game === 'review') {
+    if (correct) { profile.xp += xpGain; profile.reviewsCorrect += 1; profile.daily.correct += 1; }
+    finish(profile, levelBefore);
+    return;
+  }
+  profile.games[game].answered += 1;
   if (!profile.daily.games.includes(game)) profile.daily.games.push(game);
   if (correct) {
     profile.xp += xpGain;

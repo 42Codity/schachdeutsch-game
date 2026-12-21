@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { words } from '../data/words';
 import { recordAnswer } from '../data/progress';
+import { recordMistake } from '../data/mistakes';
 import ProgressPill from '../components/ProgressPill';
 
 type Level = 'A1' | 'A2' | 'B1' | 'B2';
@@ -196,6 +197,7 @@ export default function WortBlitz() {
       window.setTimeout(next, 650);
     } else {
       recordAnswer('blitz', false, 0);
+      recordMistake({ game: 'blitz', level, prompt: card.prompt, answers: card.answers, correct: card.correct, note: card.note });
       setCombo(0); setLives(value => {
         if (value <= 1) window.setTimeout(() => setScreen('finished'), 650);
         return Math.max(0, value - 1);

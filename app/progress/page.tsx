@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import FehlerheftLink from '../components/FehlerheftLink';
 import {
   badges, challengeFor, challengeProgress, currentStreak, DAILY_BONUS_XP, gameNames, levelInfo, loadProfile,
   PROGRESS_EVENT, type GameId, type Profile,
@@ -49,6 +50,7 @@ export default function ProgressPage() {
       <article className="progress-card games">
         <small>RICHTIGE ANTWORTEN</small>
         {(Object.keys(gameNames) as GameId[]).map(id => <a key={id} href={gameLinks[id]}><span>{gameNames[id]}</span><b>{profile.games[id].correct}</b></a>)}
+        <FehlerheftLink className="fehlerheft-link inline" />
       </article>
     </section>
 
