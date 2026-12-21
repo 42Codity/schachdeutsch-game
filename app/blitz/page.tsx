@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { words } from '../data/words';
+import { recordAnswer } from '../data/progress';
+import ProgressPill from '../components/ProgressPill';
 
 type Level = 'A1' | 'A2' | 'B1' | 'B2';
 type Card = { prompt: string; answers: string[]; correct: number; note: string; category: string };
@@ -187,11 +189,13 @@ export default function WortBlitz() {
     setAnswered(selected.original);
     if (selected.original === card.correct) {
       const newCombo = combo + 1;
+      recordAnswer('blitz', true, 10);
       setScore(value => value + 100 * multiplier + Math.max(0, seconds - 20));
       setCombo(newCombo); setCorrect(value => value + 1);
       if (newCombo % 6 === 0) setBoosts(value => value + 1);
       window.setTimeout(next, 650);
     } else {
+      recordAnswer('blitz', false, 0);
       setCombo(0); setLives(value => {
         if (value <= 1) window.setTimeout(() => setScreen('finished'), 650);
         return Math.max(0, value - 1);
@@ -216,6 +220,7 @@ export default function WortBlitz() {
       <a className="brand blitz-brand" href="/"><span className="brand-mark">♞</span><span>SCHACH<span className="brand-accent">DEUTSCH</span></span></a>
       <div className="game-tabs"><a href="/games">▦ All Games</a><a href="/">♟ Schach</a><span>⚡ WortBlitz</span></div>
       <div className="blitz-best">BEST <b>{best}</b></div>
+      <ProgressPill />
     </nav>
 
     {screen === 'ready' && <section className="blitz-ready">

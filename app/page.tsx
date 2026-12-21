@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess, type Move, type Square } from 'chess.js';
 import { quizzes, type Level, type Quiz } from './data/chessQuizzes';
+import { recordAnswer, recordChessWin } from './data/progress';
+import ProgressPill from './components/ProgressPill';
 
 
 const levels: Level[] = ['A1', 'A2', 'B1', 'B2'];
@@ -39,7 +41,6 @@ export default function Home() {
   const [answered, setAnswered] = useState<number|null>(null);
   const [answerOrder, setAnswerOrder] = useState<number[]>([]);
   const [pendingMove, setPendingMove] = useState<Move|null>(null);
-  const [xp, setXp] = useState(0);
   const [streak, setStreak] = useState(0);
   const [wins, setWins] = useState(0);
   const [thinking, setThinking] = useState(false);
@@ -54,7 +55,6 @@ export default function Home() {
     try {
       const saved = JSON.parse(localStorage.getItem('schachdeutsch-game') || '{}');
       if (saved.level) setLevel(saved.level);
-      if (saved.xp) setXp(saved.xp);
       if (saved.wins) setWins(saved.wins);
       const learning = JSON.parse(localStorage.getItem('schachdeutsch-lessons-v1') || '{}');
       if (learning.queues) quizQueues.current = learning.queues;
@@ -63,8 +63,8 @@ export default function Home() {
     } catch {}
   }, []);
   useEffect(() => {
-    try { localStorage.setItem('schachdeutsch-game', JSON.stringify({ level, xp, wins })); } catch {}
-  }, [level, xp, wins]);
+    try { localStorage.setItem('schachdeutsch-game', JSON.stringify({ level, wins })); } catch {}
+  }, [level, wins]);
 
   function announce(text:string) {
     if (!sound || !('speechSynthesis' in window)) return;
@@ -133,7 +133,8 @@ export default function Home() {
     if (!quiz || answered !== null) return;
     setAnswered(index);
     const correct = index === quiz.correct;
-    if (correct) { setXp(value => value + 15 + Math.min(streak,5)*2); setStreak(value => value + 1); announce('Richtig!'); }
+    recordAnswer('chess', correct, 15 + Math.min(streak,5)*2);
+    if (correct) { setStreak(value => value + 1); announce('Richtig!'); }
     else {
       if (activeQuizIndex !== null && !retryQueues.current[level].includes(activeQuizIndex)) retryQueues.current[level].push(activeQuizIndex);
       saveLearningState();
@@ -143,7 +144,7 @@ export default function Home() {
 
   function continueGame() {
     setQuiz(null); setAnswered(null); setPendingMove(null); setActiveQuizIndex(null);
-    if (game.isGameOver()) { if (game.isCheckmate() && game.turn()==='b') setWins(value=>value+1); return; }
+    if (game.isGameOver()) { if (game.isCheckmate() && game.turn()==='b') { setWins(value=>value+1); recordChessWin(); } return; }
     opponentReply();
   }
 
@@ -175,7 +176,7 @@ export default function Home() {
       <a className="brand" href="#"><span className="brand-mark">♞</span><span>SCHACH<span className="brand-accent">DEUTSCH</span></span></a>
       <a className="game-switch" href="/games">▦ All 5 Games</a>
       <button className="level-pill" onClick={()=>setChooser(true)}><span>NIVEAU</span><b>{level}</b><i>⌄</i></button>
-      <div className="game-stats"><span>🔥 {streak}</span><span>🏆 {wins}</span><strong>{xp} XP</strong></div>
+      <div className="game-stats"><span title="Richtige Antworten in Folge">⚡ {streak}</span><span>🏆 {wins}</span><ProgressPill /></div>
     </nav>
 
     <section className="match-layout">
