@@ -73,7 +73,7 @@ export default function Fehlerheft() {
       <header><span>{queue.length} übrig</span><small>{gameNames[card.game]} · {card.level} · Stufe {card.box}</small><span>✓ {session.right} · ✗ {session.wrong}</span></header>
       <h2>{card.prompt}</h2>
       <div className="fehlerheft-answers">{order.map((index, position) => <button key={card.answers[index]} disabled={answered !== null} onClick={() => choose(index)} className={answered === null ? '' : index === card.correct ? 'right' : index === answered ? 'wrong' : ''}><i>{String.fromCharCode(65 + position)}</i>{card.answers[index]}</button>)}</div>
-      {answered !== null && <div className="fehlerheft-result"><p><b>{answered === card.correct ? `Richtig! +${REVIEW_XP} XP` : 'Noch nicht – die Frage kommt gleich noch einmal.'}</b> {card.note}</p><button onClick={next}>Weiter →</button></div>}
+      {answered !== null && <div className="fehlerheft-result"><p>{answered !== card.correct && card.why?.[card.answers[answered]] && <span className="why">Warum nicht „{card.answers[answered]}“? {card.why[card.answers[answered]]}</span>}<b>{answered === card.correct ? `Richtig! +${REVIEW_XP} XP` : 'Noch nicht – die Frage kommt gleich noch einmal.'}</b> {card.note}</p><button onClick={next}>Weiter →</button></div>}
       <button className="fehlerheft-stop" onClick={stop}>Pause machen</button>
     </section>}
 

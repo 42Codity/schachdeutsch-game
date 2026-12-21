@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { words } from '../data/words';
 import { recordAnswer } from '../data/progress';
 import { recordMistake } from '../data/mistakes';
+import { blitzWhy, vocabularyWhy } from '../data/explanations';
 import ProgressPill from '../components/ProgressPill';
 
 type Level = 'A1' | 'A2' | 'B1' | 'B2';
@@ -114,6 +115,11 @@ function vocabularyCards(level: Level): Card[] {
     category: word.note ? 'AUSTRIAN GERMAN' : 'VOCABULARY',
   }));
 }
+/** Why a chosen wrong answer is wrong: hand-written for grammar cards, generated for vocabulary. */
+function whyFor(card: Card, level: Level, chosen: string): string | undefined {
+  if (chosen === card.answers[card.correct]) return undefined;
+  return blitzWhy[card.prompt]?.[chosen] ?? vocabularyWhy(chosen, english => words[level].find(word => word.en === english)?.de, 'en');
+}
 const cards = Object.fromEntries(levels.map(level => [level, [...handCards[level], ...vocabularyCards(level)]])) as Record<Level, Card[]>;
 
 const shuffled = (length: number) => Array.from({length}, (_, i) => i).sort(() => Math.random() - .5);
@@ -197,12 +203,12 @@ export default function WortBlitz() {
       window.setTimeout(next, 650);
     } else {
       recordAnswer('blitz', false, 0);
-      recordMistake({ game: 'blitz', level, prompt: card.prompt, answers: card.answers, correct: card.correct, note: card.note });
+      recordMistake({ game: 'blitz', level, prompt: card.prompt, answers: card.answers, correct: card.correct, note: card.note, why: Object.fromEntries(card.answers.map(text => [text, whyFor(card, level, text) ?? ''])) });
       setCombo(0); setLives(value => {
         if (value <= 1) window.setTimeout(() => setScreen('finished'), 650);
         return Math.max(0, value - 1);
       });
-      window.setTimeout(next, 1050);
+      window.setTimeout(next, whyFor(card, level, selected.text) ? 2200 : 1050);
     }
   }
 
@@ -256,7 +262,7 @@ export default function WortBlitz() {
               return <button key={answer.text} className={state} onClick={() => choose(index)}><i>{index + 1}</i><span>{answer.text}</span>{state === 'right' && <b>✓</b>}{state === 'wrong' && <b>×</b>}</button>;
             })}
           </div>
-          <div className="answer-note">{answered === null ? 'Choose the best answer before the clock runs out.' : card.note}</div>
+          <div className="answer-note">{answered === null ? 'Choose the best answer before the clock runs out.' : <>{answered !== card.correct && whyFor(card, level, card.answers[answered]) && <span className="why">Why not “{card.answers[answered]}”? {whyFor(card, level, card.answers[answered])}</span>}{card.note}</>}</div>
         </article>
         <aside className="blitz-sidecard lives-card">
           <small>LIVES</small><div className="hearts">{[0,1,2].map(i => <span key={i} className={i < lives ? '' : 'lost'}>♥</span>)}</div>

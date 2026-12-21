@@ -5,6 +5,7 @@ import { Chess, type Move, type Square } from 'chess.js';
 import { quizzes, type Level, type Quiz } from './data/chessQuizzes';
 import { recordAnswer, recordChessWin } from './data/progress';
 import { recordMistake } from './data/mistakes';
+import { chessWhy } from './data/explanations';
 import ProgressPill from './components/ProgressPill';
 
 
@@ -137,7 +138,7 @@ export default function Home() {
     recordAnswer('chess', correct, 15 + Math.min(streak,5)*2);
     if (correct) { setStreak(value => value + 1); announce('Richtig!'); }
     else {
-      recordMistake({ game:'chess', level, prompt:quiz.question, answers:quiz.answers, correct:quiz.correct, note:quiz.note });
+      recordMistake({ game:'chess', level, prompt:quiz.question, answers:quiz.answers, correct:quiz.correct, note:quiz.note, why:chessWhy[quiz.question] });
       if (activeQuizIndex !== null && !retryQueues.current[level].includes(activeQuizIndex)) retryQueues.current[level].push(activeQuizIndex);
       saveLearningState();
       setStreak(0); announce('Fast. Diese Übung kommt später noch einmal.');
@@ -217,7 +218,7 @@ export default function Home() {
       </aside>
     </section>
 
-    {quiz&&<div className="quiz-drawer" role="dialog" aria-modal="true"><section><div className="quiz-top"><span>+{15+Math.min(streak,5)*2} XP</span><small>{level} · SPRACH-CHALLENGE</small><b>{pendingMove?.san}</b></div><h2>{quiz.question}</h2><div className="answers">{(answerOrder.length===quiz.answers.length?answerOrder:quiz.answers.map((_,index)=>index)).map((index,position)=>{const item=quiz.answers[index];return <button key={item} onClick={()=>answer(index)} disabled={answered!==null} className={answered===null?'':index===quiz.correct?'right':index===answered?'wrong':''}><i>{String.fromCharCode(65+position)}</i>{item}<span>{answered!==null&&index===quiz.correct?'✓':''}</span></button>;})}</div>{answered!==null&&<div className="quiz-result"><p><b>{answered===quiz.correct?'Richtig! Serie verlängert.':'Gute Übung!'}</b> {quiz.note}</p><button onClick={continueGame}>Gegner ziehen lassen →</button></div>}</section></div>}
+    {quiz&&<div className="quiz-drawer" role="dialog" aria-modal="true"><section><div className="quiz-top"><span>+{15+Math.min(streak,5)*2} XP</span><small>{level} · SPRACH-CHALLENGE</small><b>{pendingMove?.san}</b></div><h2>{quiz.question}</h2><div className="answers">{(answerOrder.length===quiz.answers.length?answerOrder:quiz.answers.map((_,index)=>index)).map((index,position)=>{const item=quiz.answers[index];return <button key={item} onClick={()=>answer(index)} disabled={answered!==null} className={answered===null?'':index===quiz.correct?'right':index===answered?'wrong':''}><i>{String.fromCharCode(65+position)}</i>{item}<span>{answered!==null&&index===quiz.correct?'✓':''}</span></button>;})}</div>{answered!==null&&<div className="quiz-result"><p>{answered!==quiz.correct&&chessWhy[quiz.question]?.[quiz.answers[answered]]&&<span className="why">Warum nicht „{quiz.answers[answered]}“? {chessWhy[quiz.question][quiz.answers[answered]]}</span>}<b>{answered===quiz.correct?'Richtig! Serie verlängert.':'Gute Übung!'}</b> {quiz.note}</p><button onClick={continueGame}>Gegner ziehen lassen →</button></div>}</section></div>}
 
     {chooser&&<div className="modal-backdrop" role="dialog" aria-modal="true"><section className="level-modal"><button className="close" onClick={()=>setChooser(false)}>×</button><p className="eyebrow">SPIELSTÄRKE & SPRACHE</p><h2>Wähle dein Niveau</h2><p className="modal-copy">Die Schachregeln bleiben echt. Mit jedem Niveau werden Sprache und Gegner anspruchsvoller.</p><div className="level-grid">{levels.map((item,i)=><button key={item} className={`level-card ${item===level?'active':''}`} onClick={()=>{setLevel(item);setChooser(false);newGame()}}><span className="level-code">{item}</span><span className="level-name">{['Wörter & Figuren','Sätze & Alltag','Grammatik im Spiel','Strategisch sprechen'][i]}</span><small>Gegner: {['Einfach','Locker','Stark','Scharf'][i]}</small>{item===level&&<em>AKTIV</em>}</button>)}</div></section></div>}
   </main>;

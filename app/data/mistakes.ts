@@ -14,6 +14,8 @@ export type MistakeCard = {
   answers: string[];
   correct: number;
   note: string;
+  /** Optional explanation for each wrong answer (keyed by answer text). */
+  why?: Record<string, string>;
   box: number;
   due: string;
   misses: number;
@@ -49,7 +51,7 @@ export function dueCards(store = loadMistakes(), date = today()): MistakeCard[] 
   return store.cards.filter(card => card.due <= date);
 }
 
-type NewMistake = Pick<MistakeCard, 'game' | 'level' | 'prompt' | 'answers' | 'correct' | 'note'>;
+type NewMistake = Pick<MistakeCard, 'game' | 'level' | 'prompt' | 'answers' | 'correct' | 'note' | 'why'>;
 
 /** Store a wrong answer. A card that is already in the Fehlerheft goes back to box 1 and is due today. */
 export function recordMistake(mistake: NewMistake) {
@@ -58,6 +60,7 @@ export function recordMistake(mistake: NewMistake) {
   const existing = store.cards.find(card => card.id === id);
   if (existing) {
     existing.box = 1; existing.due = today(); existing.misses += 1;
+    if (mistake.why) existing.why = mistake.why;
   } else {
     store.cards.push({ ...mistake, id, box: 1, due: today(), misses: 1 });
     if (store.cards.length > MAX_CARDS) store.cards.splice(0, store.cards.length - MAX_CARDS);
@@ -89,13 +92,15 @@ export function reviewCard(id: string, correct: boolean): boolean {
 
 /** A translation card for a word, with three other words of the same level as wrong options. */
 export function vocabularyMistake(game: GameId, level: Level, word: Word): NewMistake {
-  const others = shuffle(words[level].filter(other => other.de !== word.de)).slice(0, 3).map(other => other.en);
+  const distractors = shuffle(words[level].filter(other => other.de !== word.de)).slice(0, 3);
+  const others = distractors.map(other => other.en);
   return {
     game, level,
     prompt: `Was bedeutet „${word.de}“?`,
     answers: [word.en, ...others],
     correct: 0,
     note: word.note ? `${word.de} = ${word.en}. ${word.note}` : `${word.de} = ${word.en}.`,
+    why: Object.fromEntries(distractors.map(other => [other.en, `„${other.en}“ heißt auf Deutsch „${other.de}“.`])),
   };
 }
 
